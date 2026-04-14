@@ -1,0 +1,7 @@
+*.DS_Store
+*.idea/*
+/.claude
+/.CHANGELOG.md
+/.codex
+/vendor
+composer

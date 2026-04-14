@@ -1,0 +1,115 @@
+{% import "_includes/forms" as forms %}
+
+<div class="field">
+    {{ forms.hidden({
+        name: 'salesByProductCategoryFieldOld',
+        value: settings.salesByProductCategoryField ?? null
+    }) }}
+    {{ forms.selectField({
+        label: "Product Category Field",
+        instructions: "Select the Categories field associated with products for the Sales by Category report.",
+        name: 'salesByProductCategoryField',
+        options: productCategoryFields ?? [],
+        value: settings.salesByProductCategoryField ?? null,
+        errors: settings.getErrors('salesByProductCategoryField'),
+        id: 'category-field-select'
+    }) }}
+
+    {% if settings.salesByProductCategoryField %}
+    <div class="notice" style="margin-top: 10px;">
+        <p>
+            <strong>Note:</strong>
+            If you change the category field, all historical category data will be automatically reprocessed in the background.
+        </p>
+    </div>
+    {% endif %}
+</div>
+
+<hr style="margin: 30px 0;">
+
+<div class="field">
+    <div class="heading">
+        <label for="cleanup-data">Data Management</label>
+        <div class="instructions">
+            <p>Clear aggregated report data to free up storage space or troubleshoot data issues.</p>
+        </div>
+    </div>
+
+    <div class="flex" style="align-items: center; gap: 10px;">
+        <div class="select">
+            <select id="cleanup-period-select">
+                <option value="7">Last Week (7 days)</option>
+                <option value="30">Last Month (30 days)</option>
+                <option value="90">Last 3 Months (90 days)</option>
+                <option value="180">Last 6 Months (180 days)</option>
+                <option value="999999">All Data</option>
+            </select>
+        </div>
+        
+        <button type="button" class="btn" id="cleanup-data-btn" onclick="handleCleanupClick(this)">
+            Clear Data
+        </button>
+    </div>
+
+    <div class="notice warning" style="margin-top: 15px;">
+        <p>
+            <strong>Warning:</strong>
+            This action will permanently delete the selected aggregated data and cannot be undone. 
+            <br/>
+            The reports will automatically rebuild this data over time as needed.
+        </p>
+    </div>
+</div>
+
+<script>
+function handleCleanupClick(button) {
+    const periodSelect = document.getElementById('cleanup-period-select') || 
+                        button.closest('.field')?.querySelector('select');
+    
+    if (!periodSelect) {
+        alert('Error: Could not find period selection dropdown');
+        return;
+    }
+    
+    const daysToDelete = parseInt(periodSelect.value);
+    const selectedText = periodSelect.options[periodSelect.selectedIndex].text;
+    if (!confirm(`Are you sure you want to clear data for "${selectedText}"?\n\nThis action cannot be undone.`)) {
+        return;
+    }
+    
+    button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = 'Clearing...';
+    
+    const formData = new URLSearchParams();
+    formData.append('daysToDelete', daysToDelete);
+    formData.append('{{ craft.app.request.csrfParam }}', '{{ craft.app.request.csrfToken }}');
+    
+    // Make AJAX request
+    fetch('{{ actionUrl("commerce-reports/report/cleanup-data") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            Craft.cp.displayNotice(data.message || 'Data cleared successfully');
+        } else {
+            Craft.cp.displayError(data.message || 'An error occurred during cleanup');
+        }
+    })
+    .catch(error => {
+        console.error('Cleanup error:', error);
+        Craft.cp.displayError('An unexpected error occurred.');
+    })
+    .finally(() => {
+        button.disabled = false;
+        button.textContent = originalText;
+    });
+}
+</script>

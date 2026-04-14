@@ -1,0 +1,16 @@
+name: craft-commerce-reports
+type: craftcms
+docroot: .
+php_version: "8.2"
+webserver_type: nginx-fpm
+xdebug_enabled: false
+additional_hostnames: []
+additional_fqdns: []
+database:
+  type: mysql
+  version: "8.0"
+use_dns_when_possible: true
+composer_version: "2"
+composer_root: .
+web_environment: []
+corepack_enable: false

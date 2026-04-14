@@ -1,0 +1,202 @@
+{% extends 'commerce-reports/_components/_base_report' %}
+
+{% block reportBody %}
+<div>
+    <div class="btnOptionsReport btngroup">
+        <div id="showOrdersBtn" role="button" class="btn active">Orders</div>
+        <div id="showRevenueBtn" role="button" class="btn">Revenue</div>
+    </div>
+    <canvas id="salesByCouponChart"></canvas>
+</div>
+
+<hr>
+
+<div class="data-table-wrapper tw-py-8">
+    <table class="data fullwidth">
+        <thead>
+            <tr>
+                <th>Coupon Code</th>
+                <th>Total Orders</th>
+                <th>Total Sales</th>
+                <th>Total Discount</th>
+                <th>Avg Order Value</th>
+                <th>Avg Discount per Order</th>
+                <th>Discount Rate</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if reportData.coupons is defined and reportData.coupons|length > 0 %}
+                {% for coupon in reportData.coupons %}
+                <tr>
+                    <td><strong>{{ coupon.couponCode }}</strong></td>
+                    <td>{{ coupon.totalOrders }}</td>
+                    <td>{{ get_currency_symbol() }} {{ coupon.totalSales | number_format(2, ',', '.') }}</td>
+                    <td>{{ get_currency_symbol() }} {{ coupon.totalDiscount | number_format(2) }}</td>
+                    <td>{{ get_currency_symbol() }} {{ (coupon.totalOrders > 0 ? (coupon.totalSales / coupon.totalOrders) : 0) | number_format(2) }}</td>
+                    <td>{{ get_currency_symbol() }} {{ (coupon.totalOrders > 0 ? (coupon.totalDiscount / coupon.totalOrders) : 0) | number_format(2) }}</td>
+                    <td>{{ ((coupon.totalSales + coupon.totalDiscount) > 0 ? ((coupon.totalDiscount / (coupon.totalSales + coupon.totalDiscount)) * 100) : 0) | number_format(1) }}%</td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="7" class="no-data">No coupon data available for the selected period.</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const DISPLAY_MODES = {
+        ORDERS: 'orders',
+        REVENUE: 'revenue'
+    };
+    const CURRENCY_SYMBOL = '{{ get_currency_symbol() }}';
+    const reportData = {{ reportData| json_encode | raw }};
+
+    if (reportData.coupons && reportData.coupons.length > 0) {
+        let displayMode = DISPLAY_MODES.ORDERS;
+
+        const salesByCouponChartCtx = document.getElementById('salesByCouponChart').getContext('2d');
+        
+        function getSortedData(mode) {
+            const coupons = reportData.coupons.map(c => ({
+                code: c.couponCode,
+                sales: c.totalSales,
+                orders: c.totalOrders,
+                discount: c.totalDiscount
+            }));
+
+            // Sort based on current mode
+            coupons.sort((a, b) => {
+                if (mode === DISPLAY_MODES.ORDERS) {
+                    return b.orders - a.orders;
+                } else {
+                    return b.sales - a.sales;
+                }
+            });
+
+            return {
+                labels: coupons.map(c => c.code),
+                sales: coupons.map(c => c.sales),
+                orders: coupons.map(c => c.orders)
+            };
+        }
+        
+        function getChartData(mode) {
+            const sorted = getSortedData(mode);
+            
+            return {
+                labels: sorted.labels,
+                datasets: [{
+                    label: mode === DISPLAY_MODES.ORDERS ? 'Orders' : `Revenue (${CURRENCY_SYMBOL})`,
+                    data: mode === DISPLAY_MODES.ORDERS ? sorted.orders : sorted.sales,
+                    border: 'rgba(5, 148, 209, 1)',
+                    background: 'rgba(5, 148, 209, 0.2)',
+                    borderWidth: 1
+                }]
+            };
+        }
+
+        function getChartOptions(mode) {
+            const sorted = getSortedData(mode);
+            
+            return {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const idx = context.dataIndex;
+                                const value = context.raw || 0;
+                                
+                                if (mode === DISPLAY_MODES.ORDERS) {
+                                    const total = sorted.orders.reduce((a, b) => a + b, 0);
+                                    const percent = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                    return `Orders: ${value} (${percent}%)`;
+                                } else {
+                                    const total = sorted.sales.reduce((a, b) => a + b, 0);
+                                    const percent = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                    return `Revenue: ${CURRENCY_SYMBOL} ${parseFloat(value).toFixed(2)} (${percent}%)`;
+                                }
+                            }
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: updateChartTitle(mode)
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                if (mode === DISPLAY_MODES.REVENUE) {
+                                    return CURRENCY_SYMBOL + ' ' + value.toFixed(0);
+                                }
+                                return value;
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        const salesByCouponChart = new Chart(salesByCouponChartCtx, {
+            type: 'bar',
+            data: getChartData(displayMode),
+            options: getChartOptions(displayMode)
+        });
+
+        function setActiveButton(mode) {
+            const ordersBtn = document.getElementById('showOrdersBtn');
+            const revenueBtn = document.getElementById('showRevenueBtn');
+            const isOrdersMode = mode === DISPLAY_MODES.ORDERS;
+            
+            ordersBtn.classList.toggle('active', isOrdersMode);
+            revenueBtn.classList.toggle('active', !isOrdersMode);
+        }
+
+        function updateChartTitle(mode) {
+            const baseTitle = reportData.filterLegend || 'Sales by Coupon';
+            const suffix = mode === DISPLAY_MODES.ORDERS ? 'Number of orders' : 'Revenue';
+            return `${baseTitle} — ${suffix}`;
+        }
+
+        setActiveButton(displayMode);
+
+        document.getElementById('showOrdersBtn').addEventListener('click', function () {
+            displayMode = DISPLAY_MODES.ORDERS;
+            salesByCouponChart.data = getChartData(displayMode);
+            salesByCouponChart.options = getChartOptions(displayMode);
+            salesByCouponChart.update();
+            setActiveButton(displayMode);
+        });
+
+        document.getElementById('showRevenueBtn').addEventListener('click', function () {
+            displayMode = DISPLAY_MODES.REVENUE;
+            salesByCouponChart.data = getChartData(displayMode);
+            salesByCouponChart.options = getChartOptions(displayMode);
+            salesByCouponChart.update();
+            setActiveButton(displayMode);
+        });
+    } else {
+        // Show "No data" message in chart containers
+        document.getElementById('salesByCouponChart').parentNode.innerHTML = '<p style="text-align: center; padding: 40px; color: #666;">No coupon data available for the selected period.</p>';
+    }
+</script>
+{% endblock %}
+
+{% css %}
+#period-select-field {
+    display: none;
+}
+
+.btnOptionsReport {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 10px;
+}
+{% endcss %}

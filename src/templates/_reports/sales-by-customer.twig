@@ -1,0 +1,46 @@
+{% extends 'commerce-reports/_components/_base_report' %}
+
+{% block reportBody %}
+<div>
+  <canvas id="topCustomersChart"></canvas>
+</div>
+<script>
+  const CURRENCY_SYMBOL = '{{ get_currency_symbol() }}';
+  const reportData = {{ reportData| json_encode | raw }};
+  const topCustomersCtx = document.getElementById('topCustomersChart').getContext('2d');
+  new Chart(topCustomersCtx, {
+    type: 'bar',
+    data: {
+      labels: reportData.labels,
+      datasets: [
+        {
+          label: `Total Sales (${CURRENCY_SYMBOL})`,
+          data: reportData.totalSales,
+          borderWidth: 1
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      indexAxis: 'y',
+      plugins: {
+        legend: { display: true },
+        title: {
+          display: true,
+          text: reportData.filterLegend
+        }
+      },
+      scales: {
+        x: { beginAtZero: true }
+      }
+    }
+  });
+</script>
+
+{% endblock %}
+
+{% css %}
+#period-select-field {
+  display: none;
+}
+{% endcss %}

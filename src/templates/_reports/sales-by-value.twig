@@ -1,0 +1,46 @@
+{% extends 'commerce-reports/_components/_base_report' %}
+
+{% block reportBody %}
+  <div>
+    <canvas id="salesByValueChart"></canvas>
+  </div>
+   
+   <script>
+    const CURRENCY_SYMBOL = '{{ get_currency_symbol() }}';
+    const reportData = {{ reportData|json_encode|raw }};
+    const salesByValueChartCtx = document.getElementById('salesByValueChart').getContext('2d');
+    new Chart(salesByValueChartCtx, {
+        type: 'line',
+        data: {
+            labels: reportData.labels,
+            datasets: [
+                {
+                    label: `Total Sales (${CURRENCY_SYMBOL})`,
+                    data: reportData.totalSales,
+                    borderColor: 'rgba(5, 148, 209, 1)',
+                    backgroundColor: 'rgba(5, 148, 209, 0.2)',
+                    fill: true,
+                    tension: 0.4,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: {
+                legend: { position: 'top' },
+                title: {
+                    display: true,
+                    text: reportData.filterLegend
+                }
+            }
+        }
+    });
+   </script>
+{% endblock %}
+
+

@@ -1,0 +1,71 @@
+{% extends 'commerce-reports/_components/_base_report' %}
+
+{% block reportBody %}
+<div>
+    <canvas id="discountsByCategoryChart"></canvas>
+</div>
+<script>
+    const CURRENCY_SYMBOL = '{{ get_currency_symbol() }}';
+    const reportData = {{ reportData| json_encode | raw }};
+    const ctx = document.getElementById('discountsByCategoryChart').getContext('2d');
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: reportData.labels,
+            datasets: [{
+                label: `Discounts (${CURRENCY_SYMBOL})`,
+                data: reportData.discounts,
+                border: 'rgba(5, 148, 209, 1)',
+                background: 'rgba(5, 148, 209, 0.2)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function (context) {
+                            let label = context.label || '';
+                            let value = context.raw || 0;
+                            let percent = (reportData.percentages && reportData.percentages[context.dataIndex]) ? reportData.percentages[context.dataIndex] : 0;
+                            return `${label}: ${CURRENCY_SYMBOL} ${Number(value).toLocaleString()} (${percent}%)`;
+                        }
+                    }
+                },
+                title: {
+                    display: true,
+                    text: reportData.filterLegend
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            try { return `${CURRENCY_SYMBOL} ${Number(value).toLocaleString()}` } catch(e) { return value; }
+                        }
+                    }
+                },
+                x: {
+                    ticks: {
+                        autoSkip: true,
+                        maxRotation: 45,
+                        minRotation: 0
+                    }
+                }
+            }
+        }
+    });
+    </script>
+{% endblock %}
+
+{% css %}
+#period-select-field {
+    display: none;
+}
+{% endcss %}
+
+

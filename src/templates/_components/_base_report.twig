@@ -1,0 +1,113 @@
+{% extends "_layouts/cp" %}
+{% import "_includes/forms" as forms %}
+{% set title = selectedReport.label %}
+{% set selectedSubnavItem = 'commerce-reports' %}
+{% set fullPageForm = true %}
+
+{% if craft.app.getIsMultiSite() %}
+  {% set crumbs = [{
+    id: 'site-crumb',
+    icon: 'world',
+    label: requestedSite.name|t('site'),
+    menu: {
+    items: siteMenuItems(null, requestedSite),
+    label: 'Select site'|t('app')
+    },
+  }] %}
+{% endif %}
+
+{% block sidebar %}
+    <nav>
+        <ul>
+            {% for report  in reportOptions %}
+                <li>
+                  <a{% if selectedReport.name == report.name %} class="sel"{% endif %} 
+                    href="{{ cpUrl(report.url) }}">{{ report.label }}
+                </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+{% endblock %}
+
+{% block actionButton %}
+    <button type="button" id="filter-button" class="btn" data-icon="settings"></button>
+{% endblock %}
+
+{% block content %}
+    <div class="report-container">
+        {% include 'commerce-reports/_components/_processing_status' %}
+        <div id="filter-panel" class="filter-panel" style="display:none;">
+            <h2>{{ 'Report Settings' }}</h2>
+                {{ hiddenInput('filters[reportType]', selectedReport.name) }}
+                <div class="field">
+                    <div class="input ltr">
+                        {% if filterCondition %}
+                            {{ filterCondition.getBuilderHtml()|raw }}
+                        {% else %}
+                            <p style="color: red;">{{ 'Filter condition not available' }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="field">
+                    <div class="input ltr">
+                        {{
+                            forms.selectField({
+                                label: 'Period',
+                                id: 'period-select',
+                                name: 'filters[period]',
+                                options: [
+                                    { label: 'Daily', value: 'daily' },
+                                    { label: 'Weekly', value: 'weekly' },
+                                    { label: 'Monthly', value: 'monthly' },
+                                    { label: 'Yearly', value: 'yearly' }
+                                ],
+                                value: filterCondition.period ?? 'monthly'
+                            })
+                        }}
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button type="button" class="btn" id="cancel-filters">
+                        {{ 'Cancel' }}
+                    </button>
+                    <button type="submit" class="btn secondary">
+                        {{ 'Apply' }}
+                    </button>
+                </div>
+        </div>
+        <div class="report-data">
+            {% block reportBody %}{% endblock %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block head %}
+  {{ parent() }}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+{% js %}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const filterButton = document.getElementById('filter-button');
+    const filterPanel = document.getElementById('filter-panel');
+    const cancelFiltersButton = document.getElementById('cancel-filters');
+
+    if (filterButton && filterPanel) {
+        filterButton.addEventListener('click', function() {
+            if (filterPanel.style.display === 'block') {
+                filterPanel.style.display = 'none';
+            } else {
+                filterPanel.style.display = 'block';
+            }
+        });
+    }
+
+    if (cancelFiltersButton) {
+        cancelFiltersButton.addEventListener('click', function() {
+            filterPanel.style.display = 'none';
+        });
+    }
+});
+{% endjs %}
+

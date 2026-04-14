@@ -1,0 +1,96 @@
+{% extends 'commerce-reports/_components/_base_report' %}
+
+{% block reportBody %}
+<div>
+  <canvas id="abandonedCartsByMonth"></canvas>
+</div>
+
+<script>
+  const CURRENCY_SYMBOL = '{{ get_currency_symbol() }}';
+  const reportData = {{ reportData| json_encode | raw }};
+  const abandonedCartsByMonthCtx = document.getElementById('abandonedCartsByMonth').getContext('2d');
+
+  const data = {
+    labels: reportData.labels,
+    datasets: [
+      {
+        label: 'Carts',
+        data: reportData.abandonedCounts,
+        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+        borderColor: 'rgba(255, 99, 132, 1)',
+        borderWidth: 1,
+        yAxisID: 'y'
+      },
+      {
+        label: `Value (${CURRENCY_SYMBOL})`,
+        data: reportData.abandonedValues,
+        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+        borderColor: 'rgba(54, 162, 235, 1)',
+        borderWidth: 1,
+        yAxisID: 'y1'
+      },
+      {
+        label: 'Rate (%)',
+        data: reportData.abandonedRates,
+        backgroundColor: 'rgba(255, 206, 86, 0.2)',
+        borderColor: 'rgba(255, 206, 86, 1)',
+        borderWidth: 1,
+        yAxisID: 'y2'
+      }
+    ]
+  };
+
+  new Chart(abandonedCartsByMonthCtx, {
+    type: 'bar',
+    data: data,
+    options: {
+      responsive: true,
+      interaction: {
+        mode: 'index',
+        intersect: false,
+      },
+      scales: {
+        y: {
+          type: 'linear',
+          display: true,
+          position: 'left',
+          title: {
+            display: true,
+            text: 'Number of Carts'
+          }
+        },
+        y1: {
+          type: 'linear',
+          display: true,
+          position: 'right',
+          title: {
+            display: true,
+            text: `Value (${CURRENCY_SYMBOL})`,
+          },
+          grid: {
+            drawOnChartArea: false
+          }
+        },
+        y2: {
+          type: 'linear',
+          display: true,
+          position: 'right',
+          title: {
+            display: true,
+            text: 'Rate (%)'
+          },
+          grid: {
+            drawOnChartArea: false
+          }
+        }
+      },
+      plugins: {
+        title: {
+          display: true,
+          text: reportData.filterLegend,
+        }
+      }
+    }
+  });
+</script>
+{% endblock %}

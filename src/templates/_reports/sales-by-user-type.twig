@@ -1,0 +1,188 @@
+{% extends 'commerce-reports/_components/_base_report' %}
+
+{% block reportBody %}
+<div>
+  <div class="btnOptionsReport btngroup">
+    <div id="showOrdersBtn" role="button" class="btn active" title="Display order counts">Orders</div>
+    <div id="showValueBtn" role="button" class="btn" title="Display revenue values">Revenue</div>
+  </div>
+  <canvas id="salesByUserTypeChart"></canvas>
+</div>
+<script id="report-payload" type="application/json">{{ reportData | json_encode | raw }}</script>
+<script>
+  const DISPLAY_MODES = {
+    ORDERS: 'orders',
+    REVENUE: 'revenue'
+  };
+  const CURRENCY_SYMBOL = '{{ get_currency_symbol() }}';
+
+  const CHART_COLORS = {
+    ACTIVE: {
+      border: 'rgba(5, 148, 209, 1)',
+      background: 'rgba(5, 148, 209, 0.2)'
+    },
+    INACTIVE: {
+      border: 'rgba(239, 68, 68, 1)',
+      background: 'rgba(239, 68, 68, 0.2)'
+    }
+  };
+
+  const reportPayload = JSON.parse(document.getElementById('report-payload').textContent || '{}');
+  const salesByUserTypeCtx = document.getElementById('salesByUserTypeChart').getContext('2d');
+
+  let displayMode = DISPLAY_MODES.ORDERS;
+
+  function buildPercentageDatasets(mode) {
+    const isOrdersMode = mode === DISPLAY_MODES.ORDERS;
+    const activePercentages = isOrdersMode 
+      ? reportPayload.activeUserOrdersPercentages 
+      : reportPayload.activeUserSalesPercentages;
+    const inactivePercentages = isOrdersMode 
+      ? reportPayload.inactiveUserOrdersPercentages 
+      : reportPayload.inactiveUserSalesPercentages;
+
+    return {
+      labels: reportPayload.labels,
+      datasets: [
+        {
+          label: 'Active (%)',
+          data: activePercentages.map(p => Number(p)),
+          borderColor: CHART_COLORS.ACTIVE.border,
+          backgroundColor: CHART_COLORS.ACTIVE.background,
+          borderWidth: 1
+        },
+        {
+          label: 'Guest/Inactive (%)',
+          data: inactivePercentages.map(p => Number(p)),
+          borderColor: CHART_COLORS.INACTIVE.border,
+          backgroundColor: CHART_COLORS.INACTIVE.background,
+          borderWidth: 1
+        }
+      ]
+    };
+  }
+
+  const chartConfig = {
+    type: 'bar',
+    data: buildPercentageDatasets(displayMode),
+    options: {
+      responsive: true,
+      interaction: {
+        mode: 'index',
+        intersect: false,
+      },
+      scales: {
+        x: {
+          stacked: true,
+          title: {
+            display: true,
+            text: 'Period'
+          }
+        },
+        y: {
+          stacked: true,
+          beginAtZero: true,
+          max: 100,
+          title: {
+            display: true,
+            text: 'Percentage (%)'
+          },
+          ticks: {
+            callback: function (value) {
+              return value + '%';
+            }
+          }
+        }
+      },
+      plugins: {
+        title: {
+          display: true,
+          text: reportPayload.filterLegend,
+        },
+        tooltip: {
+          callbacks: {
+            label: function (context) {
+              const idx = context.dataIndex;
+              const label = context.dataset.label || '';
+              const perc = context.parsed.y;
+              const isOrdersMode = displayMode === DISPLAY_MODES.ORDERS;
+              const isActiveDataset = context.datasetIndex === 0;
+
+              if (isOrdersMode) {
+                const value = isActiveDataset 
+                  ? reportPayload.activeUserOrders[idx] || 0
+                  : reportPayload.inactiveUserOrders[idx] || 0;
+                return `${label}: ${perc}% (${value} orders)`;
+              } else {
+                const value = isActiveDataset 
+                  ? parseFloat(reportPayload.activeUserSales[idx] || 0).toFixed(2)
+                  : parseFloat(reportPayload.inactiveUserSales[idx] || 0).toFixed(2);
+                return `${label}: ${perc}% (${CURRENCY_SYMBOL} ${value})`;
+              }
+            },
+            footer: function (tooltipItems) {
+              const idx = tooltipItems[0].dataIndex;
+              const isOrdersMode = displayMode === DISPLAY_MODES.ORDERS;
+              
+              if (isOrdersMode) {
+                const activeOrders = parseInt(reportPayload.activeUserOrders[idx] || 0, 10);
+                const inactiveOrders = parseInt(reportPayload.inactiveUserOrders[idx] || 0, 10);
+                return `Total orders: ${activeOrders + inactiveOrders}`;
+              } else {
+                const activeSales = parseFloat(reportPayload.activeUserSales[idx] || 0);
+                const inactiveSales = parseFloat(reportPayload.inactiveUserSales[idx] || 0);
+                return `Total sales: ${CURRENCY_SYMBOL} ${(activeSales + inactiveSales).toFixed(2)}`;
+              }
+            }
+          }
+        },
+        legend: {
+          display: true,
+          position: 'top'
+        }
+      }
+    }
+  };
+
+  const salesByUserTypeChart = new Chart(salesByUserTypeCtx, chartConfig);
+
+  function setActiveButton(mode) {
+    const ordersBtn = document.getElementById('showOrdersBtn');
+    const valueBtn = document.getElementById('showValueBtn');
+    const isOrdersMode = mode === DISPLAY_MODES.ORDERS;
+    
+    ordersBtn.classList.toggle('active', isOrdersMode);
+    valueBtn.classList.toggle('active', !isOrdersMode);
+  }
+
+  function updateChartTitle(mode) {
+    const baseTitle = reportPayload.filterLegend;
+    const suffix = mode === DISPLAY_MODES.ORDERS ? 'Number of orders' : 'Value of orders';
+    return `${baseTitle} — ${suffix}`;
+  }
+
+  setActiveButton(displayMode);
+
+  document.getElementById('showOrdersBtn').addEventListener('click', function () {
+    displayMode = DISPLAY_MODES.ORDERS;
+    salesByUserTypeChart.data = buildPercentageDatasets(displayMode);
+    salesByUserTypeChart.options.plugins.title.text = updateChartTitle(displayMode);
+    salesByUserTypeChart.update();
+    setActiveButton(displayMode);
+  });
+
+  document.getElementById('showValueBtn').addEventListener('click', function () {
+    displayMode = DISPLAY_MODES.REVENUE;
+    salesByUserTypeChart.data = buildPercentageDatasets(displayMode);
+    salesByUserTypeChart.options.plugins.title.text = updateChartTitle(displayMode);
+    salesByUserTypeChart.update();
+    setActiveButton(displayMode);
+  });
+</script>
+<style>
+  .btnOptionsReport {
+    display: flex;
+    justify-content: flex-end;
+  }
+</style>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends 'commerce-reports/_components/_base_report' %}
+
+{% block reportBody %}
+<div>
+    <canvas id="salesByGatewayChart"></canvas>
+</div>
+<script>
+    const CURRENCY_SYMBOL = '{{ get_currency_symbol() }}';
+    const reportData = {{ reportData| json_encode | raw }};
+    const salesByGatewayChartCtx = document.getElementById('salesByGatewayChart').getContext('2d');
+    function generateColors(count) {
+        const colors = [];
+        for (let i = 0; i < count; i++) {
+            const hue = Math.floor((360 / count) * i);
+            colors.push(`hsl(${hue}, 65%, 60%)`);
+        }
+        return colors;
+    }
+
+    new Chart(salesByGatewayChartCtx, {
+        type: 'pie',
+        data: {
+            labels: reportData.labels,
+            datasets: [{
+                label: `Sales (${CURRENCY_SYMBOL})`,
+                data: reportData.sales,
+                backgroundColor: generateColors(reportData.labels.length),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function (context) {
+                            let label = context.label || '';
+                            let value = context.raw || 0;
+                            let percent = (reportData.percentages && reportData.percentages[context.dataIndex]) ? reportData.percentages[context.dataIndex] : 0;
+                            return `${label}: ${CURRENCY_SYMBOL} ${value.toLocaleString()} (${percent}%)`;
+                        }
+                    }
+                },
+                title: {
+                    display: true,
+                    text: reportData.filterLegend
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
+
+
+{% css %}
+#period-select-field {
+    display: none;
+}
+{% endcss %}

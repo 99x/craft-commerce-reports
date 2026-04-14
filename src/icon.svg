@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 512 512"
+     width="100%"
+     height="512">
+  <!-- Background circle -->
+  <circle cx="256" cy="256" r="256" fill="#C49FD5"/>
+
+  <!-- Symbol: bar chart — 3 bars + baseline -->
+  <g stroke="white" stroke-width="13.8"
+     stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <rect x="148" y="278" width="62" height="100" rx="8"/>
+    <rect x="225" y="162" width="62" height="216" rx="8"/>
+    <rect x="302" y="218" width="62" height="160" rx="8"/>
+    <line x1="128" y1="384" x2="384" y2="384"/>
+  </g>
+</svg>
