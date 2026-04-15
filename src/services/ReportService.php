@@ -101,7 +101,7 @@ class ReportService extends Component
         $siteId = $filterCondition->getSiteId();
         $startDate = $filterCondition->getStartDate();
         $endDate = $filterCondition->getEndDate();
-        $period = $filterCondition->period;
+        $period = $filterCondition->period ?? 'monthly';
 
         $periodConfig = match ($period) {
             'daily' => [
@@ -224,7 +224,7 @@ class ReportService extends Component
         $siteId = $filterCondition->getSiteId();
         $startDate = $filterCondition->getStartDate();
         $endDate = $filterCondition->getEndDate();
-        $period = $filterCondition->period;
+        $period = $filterCondition->period ?? 'monthly';
 
         $baseSelections = [
             'activeUserSales' => new Expression('SUM(CASE WHEN [[commerce_orders.customerId]] IS NOT NULL AND [[users.active]] = 1 THEN [[commerce_orders.total]] ELSE 0 END)'),

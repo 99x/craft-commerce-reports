@@ -145,7 +145,7 @@ class ReportAggregateService extends Component
     {
         $siteId = $filterCondition->getSiteId();
         $dateRange = $this->getDateRangeFromCondition($filterCondition);
-        $period = $filterCondition->period;
+        $period = $filterCondition->period ?? 'monthly';
 
         $query = (new Query())
       ->from('{{%commerce_reports_daily_stats}}')
@@ -176,7 +176,7 @@ class ReportAggregateService extends Component
     {
         $siteId = $filterCondition->getSiteId();
         $dateRange = $this->getDateRangeFromCondition($filterCondition);
-        $period = $filterCondition->period;
+        $period = $filterCondition->period ?? 'monthly';
 
         $query = (new Query())
       ->from('{{%commerce_reports_daily_stats}}')
@@ -334,7 +334,7 @@ class ReportAggregateService extends Component
     {
         $siteId = $filterCondition->getSiteId();
         $dateRange = $this->getDateRangeFromCondition($filterCondition);
-        $period = $filterCondition->period;
+        $period = $filterCondition->period ?? 'monthly';
 
         $periodConfig = match ($period) {
             'daily' => [
@@ -439,7 +439,7 @@ class ReportAggregateService extends Component
     {
         $siteId = $filterCondition->getSiteId();
         $dateRange = $this->getDateRangeFromCondition($filterCondition);
-        $period = $filterCondition->period;
+        $period = $filterCondition->period ?? 'monthly';
 
         $query = (new Query())
       ->from('{{%commerce_reports_daily_stats}}')
@@ -489,7 +489,7 @@ class ReportAggregateService extends Component
         $endDate = $filterCondition->getEndDate();
 
         if (!$startDate || !$endDate) {
-            $period = $filterCondition->period;
+            $period = $filterCondition->period ?? '30days';
             $startDate = match ($period) {
                 '7days' => date('Y-m-d', strtotime('-7 days')),
         '30days' => date('Y-m-d', strtotime('-30 days')),
