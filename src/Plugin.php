@@ -143,6 +143,10 @@ class Plugin extends BasePlugin
         $productTypes = Commerce::getInstance()->getProductTypes()->getAllProductTypes();
         foreach ($productTypes as $productType) {
             $fieldLayout = $productType->getFieldLayout();
+            // @phpstan-ignore booleanNot.alwaysFalse (defensive: PHPDoc promises non-null, but don't trust it blindly)
+            if (!$fieldLayout) {
+                continue;
+            }
             foreach ($fieldLayout->getCustomFields() as $field) {
                 if ($field instanceof \craft\fields\Categories) {
                     $options[$field->handle] = $field->name;
@@ -188,12 +192,6 @@ class Plugin extends BasePlugin
           'label' => 'Commerce Reports',
           'url' => 'commerce-reports',
           'icon' => 'chart-simple',
-          'subnav' => [
-            'commerce-reports' => [
-              'label' => 'Sales Reports',
-              'url' => 'commerce-reports',
-            ],
-          ],
         ];
 
                 if ($commerceIndex !== null) {

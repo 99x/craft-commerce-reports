@@ -70,6 +70,7 @@ For advanced users and automation:
 
 # Clean up old data
 ./craft commerce-reports/aggregate/cleanup --daysToDelete=30
+```
 
 ## Technical Notes
 
@@ -87,6 +88,35 @@ For advanced users and automation:
 - Requires Craft CMS 4.0+
 - Requires Craft Commerce 4.0+
 - Compatible with multi-site installations
+
+## Screenshots
+
+### Settings
+![Settings](docs/screenshots/01%20-%20Settings.png)
+
+### Sales by Volume
+![Sales by Volume](docs/screenshots/02%20-%20Sales%20by%20Volume.png)
+
+### Sales by Value
+![Sales by Value](docs/screenshots/03%20-%20Sales%20by%20Value.png)
+
+### Sales by Payment Method
+![Sales by Payment method](docs/screenshots/04%20-%20Sales%20by%20Payment%20method.png)
+
+### Sales by Customer
+![Sales by Customer](docs/screenshots/05%20-%20Sales%20by%20Customer.png)
+
+### Sales by User Type
+![Sales by User type](docs/screenshots/06%20-%20Sales%20by%20User%20type.png)
+
+### Sales by Coupon
+![Sales by Coupon](docs/screenshots/07%20-%20Sales%20by%20Coupon.png)
+
+### Abandoned Carts
+![Abandoned Carts](docs/screenshots/08%20-%20Abandoned%20Carts.png)
+
+### Discounts by Category
+![Discounts by Category](docs/screenshots/09%20-%20Discounts%20by%20Category.png)
 
 ## Support
 
